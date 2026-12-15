@@ -1,3 +1,4 @@
+import { canBounds } from './packaging.js'
 // Reads the brand's own front-on product photos: finds the product, unrolls its label, cuts it out.
 // No three.js here, so the static page can use it without loading the 3D chunk.
 // Works when the photo shows the product alone on a plain background (most store product shots).
@@ -34,7 +35,7 @@ const median = a => { const s = [...a].sort((x, y) => x - y); return s[Math.floo
 // Finds the background color and the product's position and size in the photo.
 async function analyze(url, shape, name) {
   const img = await loadImage(url)
-  const scale = Math.min(1, 700 / Math.max(img.width, img.height))
+  const scale = Math.min(1, (name === 'can' ? 1000 : 700) / Math.max(img.width, img.height))
   const w = Math.round(img.width * scale), h = Math.round(img.height * scale)
   const src = document.createElement('canvas')
   src.width = w; src.height = h
@@ -90,6 +91,12 @@ async function analyze(url, shape, name) {
   // breaks the center run (it looks like background), but not the outer edges.
   const best = [measure(centerRun), measure(outer)].filter(Boolean).sort((p, q) => q.bodyLen - p.bodyLen || p.fit - q.fit)[0]
   if (!best) return null
+  if (name === 'can') {
+    const rows = new Map(outer.map(row => [row.y, row]))
+    const bounds = canBounds(best, rows)
+    Object.assign(best, bounds)
+    best.stretch = (best.bottom - best.top) / (2 * best.r * shapeRatio)
+  }
   // Topmost product row on the center column (a can's pull tab or a bottle's cap), not stray pattern shapes.
   const first = best.spans[0]?.y ?? best.top
   const runs = new Map(best.spans.map(s => [s.y, s]))
@@ -113,7 +120,8 @@ export async function photoLabelCanvas(url, shape, name) {
   const a = await analyzePhoto(url, shape, name)
   // The 3D shape can stretch 0.6x to 1.8x in height to match the real product; beyond that the wrap would look wrong.
   if (!a || !shape.labelY || a.stretch < 0.6 || a.stretch > 1.8) return null
-  const { src, sg, d, w, cx, r, top, bottom, stretch } = a
+  const { src, d, w, cx, r, top, bottom, stretch } = a
+  if (name === 'can' && (stretch < 0.72 || stretch > 1.55 || r < 40)) return null
 
   // Label band rows in the photo: the shape's label position, measured within its body.
   const [ly0, ly1] = shape.labelY
@@ -143,13 +151,31 @@ export async function photoLabelCanvas(url, shape, name) {
   g.fillRect(0, 0, W, H)
 
   // Front: unroll the visible half. A column at angle t sits at x = cx + r sin(t) in the photo.
-  const maxT = (70 * Math.PI) / 180 // stop short of the very edge, where the photo has background and glare
+  // Normalize tapered rows before projecting them onto the curved shoulder.
+  // Otherwise a full-width crop paints strips of the backdrop onto the can.
+  let projection = src
+  if (name === 'can') {
+    projection = document.createElement('canvas')
+    projection.width = w
+    projection.height = src.height
+    const ctx = projection.getContext('2d')
+    ctx.drawImage(src, 0, 0)
+    for (let y = Math.floor(sy0); y <= sy1; y++) {
+      const row = a.runs.get(y)
+      if (!row || row.width < 1.4*r || row.width >= 2*r ||
+          Math.abs((row.x0 + row.x1)/2 - cx) > r*0.08) continue
+      if (y < sy0 + (sy1-sy0)*0.13 || y > sy1 - (sy1-sy0)*0.05) {
+        ctx.drawImage(src, row.x0+1, y, row.width-2, 1, cx-r, y, 2*r, 1)
+      }
+    }
+  }
+  const maxT = ((name === 'can' ? 78 : 70) * Math.PI) / 180 // stop short of the very edge, where the photo has background and glare
   const cols = Math.round((maxT / (2 * Math.PI)) * W)
   for (let i = -cols; i <= cols; i++) {
     const t = (i / W) * 2 * Math.PI
     const sx = cx + r * Math.sin(t)
     const sw = Math.max(1, r * Math.cos(t) * ((2 * Math.PI) / W))
-    g.drawImage(src, sx, sy0, sw, sy1 - sy0, W / 2 + i, 0, 1.5, H)
+    g.drawImage(projection, sx - sw / 2, sy0, sw, sy1 - sy0, W / 2 + i, 0, 1, H)
   }
   // Soften the seam where the photo meets the back color.
   for (const side of [-1, 1]) {
@@ -161,11 +187,22 @@ export async function photoLabelCanvas(url, shape, name) {
     g.fillRect(Math.min(x, x - side * W * 0.03), 0, W * 0.03, H)
   }
 
-  return { canvas: out, stretch, color: `rgb(${body3.join(',')})` }
+  // A narrow centered silhouette above the rim indicates a raised tab.
+  const topRow = a.runs.get(Math.round(top - r * 0.23))
+  const raisedTab = name === 'can' && topRow && topRow.width > r * 0.17 &&
+    topRow.width < r * 0.68 && Math.abs((topRow.x0 + topRow.x1)/2 - cx) < r * 0.16
+  return { canvas: out, stretch, raisedTab: !!raisedTab, color: `rgb(${body3.join(',')})` }
 }
 
 // The product cut out of its photo (background keyed out), for the static fallback. Data URL or null.
-export async function photoCutout(url, shape, name) {
+const cutouts = new Map()
+export function photoCutout(url, shape, name) {
+  const key = url + '|' + name
+  if (!cutouts.has(key)) cutouts.set(key, createCutout(url, shape, name).catch(() => null))
+  return cutouts.get(key)
+}
+
+async function createCutout(url, shape, name) {
   const a = await analyzePhoto(url, shape, name)
   if (!a) return null
   const { sg, d, w, bg, cx, r, first, bottom } = a

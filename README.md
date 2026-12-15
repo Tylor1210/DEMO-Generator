@@ -46,6 +46,10 @@ runs/<id>/stages/NN/output/      L4  the product: this run's files (local only, 
 - Demos are labeled concepts: unlisted, `noindex`, expiring, with a "not affiliated" credit. Checkout links go to the brand's real site.
 - Scraping is polite: honest User-Agent (`tycodes-demo-bot/1.0`), robots.txt respected, 8 pages max, no Instagram scraping. Blocked sites get a request for uploads instead.
 
+## Preview real product photography
+
+With the root and template dependencies installed, run `npm run studio` and open [the local product studio](http://127.0.0.1:5183/). Enter a store URL and select the packaging shape. This tests the shared renderer without model calls. See [setup, comparison and limitations](docs/product-studio.md).
+
 ## Run it locally
 
 Requires Node 20+.

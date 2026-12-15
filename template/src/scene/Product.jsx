@@ -34,17 +34,22 @@ function cover(tex, aspect) {
 const Product = forwardRef(function Product({ product, ...props }, ref) {
   const shape = getShape(product.shape)
 
+  const source = product.photo || product.image
   const mats = useMemo(() => {
     const labelUrl = asset(product.label)
     const map = labelUrl ? loadTexture(labelUrl) : makeLabel(product, shape.band)
     const photoUrl = shape.aspect ? asset(product.photo || product.image) : null
     const photoMap = photoUrl ? loadTexture(photoUrl, t => cover(t, shape.aspect)) : null
     return {
-      label: new THREE.MeshPhysicalMaterial({ map, roughness: 0.38, clearcoat: 0.8, clearcoatRoughness: 0.2, side: THREE.DoubleSide }),
+      label: new THREE.MeshPhysicalMaterial({
+        map, roughness: product.shape === 'can' ? 0.44 : 0.56,
+        clearcoat: product.shape === 'can' ? 0.22 : 0.1, clearcoatRoughness: 0.38,
+        side: THREE.DoubleSide,
+      }),
       body: new THREE.MeshPhysicalMaterial({ color: product.color, roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.2, side: THREE.DoubleSide }),
       cap: new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.3, clearcoat: 0.6 }),
       accent: new THREE.MeshPhysicalMaterial({ color: shade(product.deep, 0.05), roughness: 0.4, clearcoat: 0.5 }),
-      metal: new THREE.MeshStandardMaterial({ color: '#d7dbe0', metalness: 1, roughness: 0.22, side: THREE.DoubleSide }),
+      metal: new THREE.MeshStandardMaterial({ color: '#d7dbe0', metalness: 0.94, roughness: 0.34, side: THREE.DoubleSide }),
       photo: photoMap
         ? new THREE.MeshPhysicalMaterial({ map: photoMap, roughness: 0.45, clearcoat: 0.3 })
         : new THREE.MeshPhysicalMaterial({ color: shade(product.color, 0.15), roughness: 0.5 }),
@@ -56,11 +61,12 @@ const Product = forwardRef(function Product({ product, ...props }, ref) {
   // No uploaded label art: wrap the product's own photo around the pack. If the photo doesn't fit the
   // shape's proportions (or the shape is "photo"), show the photo cut out as a floating billboard instead.
   const [billboard, setBillboard] = useState(null)
+  const [raisedTab, setRaisedTab] = useState(false)
   const [stretch, setStretch] = useState(1) // the real product is this much taller (relative to width) than our shape; we slim the shape to match
   useEffect(() => {
-    if (product.label || !product.image || !photoLabelsOn) return
+    if (product.label || !source || !photoLabelsOn) return
     let live = true
-    const url = asset(product.image)
+    const url = asset(source)
     const wrap = shape.labelY && product.shape !== 'photo' ? photoLabel(url, product.shape) : Promise.resolve(null)
     wrap
       .then(async res => {
@@ -68,6 +74,12 @@ const Product = forwardRef(function Product({ product, ...props }, ref) {
           if (!live) { res.tex.dispose(); return }
           const old = mats.label.map
           mats.label.map = res.tex
+          // Studio photographs already contain highlights and shading.
+          mats.label.emissiveMap = res.tex
+          mats.label.emissive.setScalar(0.58)
+          mats.label.color.setScalar(0.36)
+          mats.label.clearcoat = 0.08
+          mats.label.toneMapped = false
           mats.label.needsUpdate = true
           old?.dispose()
           // The rest of the pack (rim, lid, shoulders) takes the photo's own color, so it matches the label.
@@ -75,24 +87,33 @@ const Product = forwardRef(function Product({ product, ...props }, ref) {
             mats.body.color.set(res.color)
             mats.cap.color.set(res.color).lerp(new THREE.Color('#ffffff'), 0.25)
           }
+          setRaisedTab(res.raisedTab)
           setStretch(res.stretch)
           return
         }
         const cut = await photoCutoutSized(url, specFor(product.shape), product.shape)
-        if (!cut || !live) return
-        const t = loadTexture(cut.src)
-        setBillboard({ map: t, aspect: cut.aspect })
+        if (!live) return
+        // If isolation fails, retain the whole photograph without cropping.
+        const t = await loader.loadAsync(cut?.src || url)
+        if (!live) { t.dispose(); return }
+        t.colorSpace = THREE.SRGBColorSpace
+        setBillboard({ map: t, aspect: cut?.aspect ?? t.image.width / t.image.height })
       })
       .catch(() => { /* keep the generated label */ })
     return () => { live = false }
-  }, [mats, product, shape])
+  }, [mats, product, shape, source])
   useEffect(() => () => billboard?.map.dispose(), [billboard])
 
   return (
     <group ref={ref} {...props}>
       {billboard
-        ? <Billboard map={billboard.map} aspect={billboard.aspect} height={shape.height} />
-        : <group scale={[1 / stretch, 1, 1 / stretch]}>{shape.parts.map((p, i) => <mesh key={i} geometry={p.geo} material={mats[p.mat]} />)}</group>}
+        ? <Billboard map={billboard.map} aspect={billboard.aspect} height={Math.min(shape.height, shape.width * 1.35 / billboard.aspect)} />
+        : <group scale={[1 / stretch, 1, 1 / stretch]}>
+            {shape.parts.map((p, i) => (
+              <mesh key={i} geometry={p.geo} material={mats[p.mat]}
+                position-y={p.tab ? 0.599 : 0} rotation-x={p.tab && raisedTab ? -1.45 : 0} />
+            ))}
+          </group>}
     </group>
   )
 })

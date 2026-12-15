@@ -6,6 +6,7 @@
   "description": "Turns a business website into a shoppable 3D scroll demo. ICM pipeline, Cloudflare Workers.",
   "scripts": {
     "pipeline": "tsx cli/index.ts",
+    "studio": "npm run build --prefix template && tsx cli/studio.ts",
     "schema": "tsx pipeline/write-schema.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",

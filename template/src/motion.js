@@ -8,7 +8,7 @@ export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: r
 function hasWebGL() {
   try {
     const c = document.createElement('canvas')
-    return !!(c.getContext('webgl2') || c.getContext('webgl'))
+    return !!c.getContext('webgl2')
   } catch { return false }
 }
 

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { brand, bundleWord, modelNote, money } from '../brand'
 import { actions, useStore } from '../store'
 import { track } from '../analytics'
+import { anchorRef } from '../scroll'
 import StaticProduct from './StaticProduct'
 
 export function Hero({ goTo }) {
@@ -25,7 +26,9 @@ export function Hero({ goTo }) {
         <Claims />
       </div>
       <div className="product-slot hero-slot">
-        <StaticProduct product={brand.products[selected]} className="static-only" />
+        <div ref={anchorRef('hero')} className="hero-frame">
+          <StaticProduct product={brand.products[selected]} className="static-only" />
+        </div>
         <p className="model-note front">{modelNote()}</p>
       </div>
     </section>

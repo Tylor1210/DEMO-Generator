@@ -10,6 +10,20 @@ const DIRECT = 0.8 // words found together on the site
 const VIA_QUOTE = 0.6 // words found in the linked quote
 const REVIEW_RATIO = 0.3
 
+interface PhotoSignal { role: string; path: string; product?: string }
+
+// Avoid fuzzy matching flavors or package sizes. A duplicate filename from
+// an older collector can also make a seemingly exact name match ambiguous.
+export function matchedPhoto(name: string, images: PhotoSignal[]) {
+  const key = (value: string) => value.trim().toLowerCase().replace(/\s+/g, ' ')
+  if (!key(name)) return null
+  const matches = images.filter(i => i.role === 'product' && key(i.product ?? '') === key(name))
+  if (matches.length !== 1) return null
+  const path = matches[0].path
+  if (!/^02_collect\/output\/images\/[\w.-]+\.(avif|png|webp|jpg|gif)$/.test(path)) return null
+  return images.filter(i => i.path === path).length === 1 ? path : null
+}
+
 interface Item {
   kind: string
   label: string
@@ -174,9 +188,17 @@ export async function run(ctx: StageCtx) {
 
   const exists = async (p: string | null) => !p || !!(await ctx.input(p).catch(() => null))
   if (!(await exists(cfg.logo))) { changes.push(`Logo ${cfg.logo} not found, removed`); cfg.logo = null }
+  const signals = await ctx.inputJson<{ images: PhotoSignal[] }>('02_collect/output/signals.json')
   for (const p of cfg.products) {
     for (const k of ['label', 'photo', 'image'] as const) {
       if (!(await exists(p[k]))) { changes.push(`${p.name} ${k} ${p[k]} not found, removed`); p[k] = null }
+    }
+    if (!p.label && !p.photo && !p.image) {
+      const match = matchedPhoto(p.name, signals?.images ?? [])
+      if (match && await exists(match)) {
+        p.image = match
+        changes.push(`${p.name}: restored the matching catalog photograph`)
+      }
     }
     if (p.shape === 'photo' && !p.photo && !p.image) { p.shape = 'bottle'; changes.push(`${p.name}: photo shape without an image, using bottle`) }
   }

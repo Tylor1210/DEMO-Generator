@@ -170,7 +170,9 @@ export async function run(ctx: StageCtx) {
       const r = await safeFetch(u.toString(), { accept: 'image/avif,image/webp,image/png,image/jpeg,*/*;q=0.5' })
       const kind = r.status === 200 ? sniffImage(r.body) : null
       if (!kind) return null
-      const path = `${OUT}/images/${name}.${kind.ext}`
+      // Long names can share the first 30 characters. Preserve both photos.
+      let path = `${OUT}/images/${name}.${kind.ext}`
+      for (let n = 2; imgs.some(i => i.path === path); n++) path = `${OUT}/images/${name}-${n}.${kind.ext}`
       await ctx.output(path, r.body, kind.type)
       imgs.push({ path, sourceUrl: src, role, product, alt })
       return path

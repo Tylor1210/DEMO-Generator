@@ -11,7 +11,7 @@ function useCutout(product) {
   const [src, setSrc] = useState(null)
   useEffect(() => {
     setSrc(null)
-    if (!(product.photo || product.image) || product.label) return
+    if (!(product.photo || product.image)) return
     let live = true
     photoCutout(asset(product.photo || product.image), specFor(product.shape), product.shape).then(u => { if (live) setSrc(u) })
     return () => { live = false }
@@ -21,6 +21,7 @@ function useCutout(product) {
 
 export default function StaticProduct({ product, className = '' }) {
   const cut = useCutout(product)
+  const [failed, setFailed] = useState(null)
   if (cut) {
     return (
       <div className={`sp sp-photo sp-cut ${className}`} aria-hidden="true">
@@ -28,11 +29,11 @@ export default function StaticProduct({ product, className = '' }) {
       </div>
     )
   }
-  const photo = product.shape === 'photo' ? asset(product.photo || product.image) : null
-  if (photo) {
+  const photo = asset(product.photo || product.image)
+  if (photo && photo !== failed) {
     return (
       <div className={`sp sp-photo ${className}`} aria-hidden="true">
-        <img src={photo} alt="" loading="lazy" decoding="async" />
+        <img src={photo} onError={() => setFailed(photo)} alt="" loading="lazy" decoding="async" />
       </div>
     )
   }

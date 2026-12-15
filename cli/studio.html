@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TyCodes · Product studio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#191922;background:#f6f5f2;font:15px/1.45 system-ui,sans-serif}
+main{max-width:1120px;margin:auto;padding:36px 5vw}
+header,form,nav{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+header{justify-content:space-between;font-weight:650}
+small{letter-spacing:.11em;text-transform:uppercase}
+h1{font-size:clamp(38px,6vw,78px);letter-spacing:-.065em;line-height:1.04;margin:54px 0 16px}
+p{max-width:64ch;color:#535360}
+form{margin:28px 0;align-items:end}
+label{display:grid;gap:7px;font-size:13px;font-weight:600}
+label:first-child{flex:1;min-width:min(280px,100%)}
+input,select,button,a{font:inherit;font-size:16px;color:inherit;text-decoration:none;background:white;border:1px solid #cccbd0;border-radius:10px;padding:13px 16px;min-height:50px;min-width:0}
+button,a{cursor:pointer;font-weight:600}
+button,a:first-child{background:#29235d;color:white;border-color:#29235d}
+button:disabled{opacity:.6}
+a:hover,button:hover{box-shadow:0 2px 8px #24224026}
+section{border-top:1px solid #d3d1d1;margin-top:36px;padding-top:12px}
+h2{letter-spacing:-.04em;font-size:26px}
+#photos{display:flex;gap:6px;margin:18px 0 24px;overflow:auto}
+#photos img{width:calc(20% - 5px);min-width:112px;aspect-ratio:1;object-fit:contain;background:white;border-radius:8px}
+[role=status]{font-weight:600}
+</style>
+<main>
+<header><span>tycodes.app</span><small>Local studio</small></header>
+<h1>See your packaging<br>in motion.</h1>
+<p>Enter a public storefront and choose the shape that best matches its products. This local test uses up to five catalog photos. It skips AI copywriting, verification and publishing.</p>
+<form>
+<label>Store website<input name="url" placeholder="yourstore.com" required maxlength="1024" autocapitalize="none"></label>
+<label>Packaging<select name="shape">
+<option value="can">Can</option><option value="bottle">Bottle</option><option value="jar">Jar</option>
+<option value="dropper">Dropper</option><option value="tube">Tube</option><option value="tub">Tub</option><option value="photo">Photo</option>
+</select></label>
+<button>Build local preview</button>
+</form>
+<p role="status"></p>
+<section hidden><h2></h2><div id="photos"></div><nav></nav><p>Open both versions in separate tabs to compare the same photos. Scroll to the story and shop to check the labels.</p></section>
+</main>
+<script>
+const form=document.querySelector('form'), statusLine=document.querySelector('[role=status]')
+const baseline=BASELINE_AVAILABLE
+async function show(slug){
+  const path='/d/'+slug
+  const cfg=await fetch('/api/demos/'+slug).then(r=>r.json())
+  const section=document.querySelector('section'), nav=document.querySelector('nav')
+  section.querySelector('h2').textContent=cfg.brand
+  section.querySelector('#photos').replaceChildren(...cfg.products.filter(p=>p.image).map(p=>{
+    const img=new Image()
+    img.alt=p.name
+    img.src='/api/assets/demos/'+slug+'/'+p.image
+    return img
+  }))
+  nav.replaceChildren()
+  function link(text,url){
+    const a=document.createElement('a')
+    a.href=url
+    a.textContent=text
+    a.target='_blank'
+    a.rel='noopener'
+    nav.append(a)
+  }
+  link('New renderer ↗',path)
+  if(baseline) link('Original renderer ↗','http://127.0.0.1:5185'+path)
+  link('Static view ↗',path+'?variant=static')
+  section.hidden=false
+}
+if(HAS_FIXTURE) show('studio-culture-pop')
+form.onsubmit=async e=>{
+  e.preventDefault()
+  form.querySelector('button').disabled=true
+  statusLine.textContent='Checking the website and collecting product photos…'
+  try{
+    const r=await fetch('/proof',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))})
+    const text=await r.text()
+    if(!r.ok) throw new Error(text || 'Could not collect this site.')
+    await show(text)
+    statusLine.textContent='Local preview ready.'
+  }catch(err){statusLine.textContent=err.message}
+  finally{form.querySelector('button').disabled=false}
+}
+</script>
+</html>

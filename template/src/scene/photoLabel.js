@@ -9,5 +9,5 @@ export async function photoLabel(url, shapeName) {
   const tex = new THREE.CanvasTexture(res.canvas)
   tex.colorSpace = THREE.SRGBColorSpace
   tex.anisotropy = 8
-  return { tex, stretch: res.stretch, color: res.color }
+  return { tex, raisedTab: res.raisedTab, stretch: res.stretch, color: res.color }
 }

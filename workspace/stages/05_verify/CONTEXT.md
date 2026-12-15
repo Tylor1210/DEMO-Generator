@@ -16,6 +16,7 @@ Make the config honest and on-style. Code does the checks. The cheap model only 
 | L4 | `03_brief/output/brief.md` | Context for flagged items |
 | L4 | `02_collect/output/site.md` | The evidence |
 | L4 | `01_intake/output/input.json` | Owner-supplied reviews and pasted info |
+| L4 | `02_collect/output/signals.json` | Exact product-to-photo associations for missing images |
 | L4 | `02_collect/output/images/` | To confirm image paths exist |
 | L4 | `01_intake/output/uploads/` | To confirm upload paths exist |
 | L3 | `_config/honesty-rules.md` | The rules being enforced |
@@ -29,7 +30,7 @@ Make the config honest and on-style. Code does the checks. The cheap model only 
 5. Reviews must be empty unless supplied. Offers without evidence get `isDemo: true`.
 6. Credit line forced to the exact text. Em and en dashes replaced.
 7. Contrast: theme ink on bg and product ink on product color must reach 4.5:1. Auto-adjusted if not.
-8. Font pair id must exist in `font-pairs.md`, else `clean`. Image paths must exist.
+8. Font pair id must exist in `font-pairs.md`, else `clean`. Image paths must exist. For missing product art, use a unique exact name match from collected product photos. Never guess a variant.
 9. If more than 30% of checked items are dropped, the run goes to human review instead of publishing.
 
 ## Outputs

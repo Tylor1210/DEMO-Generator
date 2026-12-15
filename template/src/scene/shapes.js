@@ -1,3 +1,4 @@
+import { can } from './can.js'
 import * as THREE from 'three'
 import { SHAPE_SPECS } from '../shapeSpecs'
 
@@ -86,29 +87,6 @@ function tube() {
       { geo: g, mat: 'label' },
       { geo: crimp, mat: 'body' },
       { geo: roundedCap(0.2, -0.7, y0 + 0.01, 0.03), mat: 'cap' },
-    ],
-  }
-}
-
-// Standard 12 oz can (66 x 122 mm), ported from the hand-built Culture Pop demo.
-function can() {
-  const R = 0.33, HALF = 0.61
-  const body = lathe([
-    [0, -HALF + 0.035], [0.2, -HALF + 0.02], [0.26, -HALF], [0.3, -HALF + 0.01],
-    [R, -HALF + 0.06], [R, HALF - 0.11], [0.305, HALF - 0.04], [0.275, HALF - 0.01],
-    [0.278, HALF], [0.268, HALF + 0.004], [0.26, HALF - 0.01], [0, HALF - 0.012],
-  ], 96)
-  const label = band(R + 0.002, -HALF + 0.07, HALF - 0.12)
-  const tab = new THREE.TorusGeometry(0.06, 0.012, 8, 24)
-  tab.rotateX(-Math.PI / 2)
-  tab.translate(0, HALF - 0.005, 0.1)
-  return {
-    height: 1.22, width: 0.66,
-    band: { r: R + 0.002, h: HALF * 2 - 0.19 },
-    parts: [
-      { geo: body, mat: 'metal' },
-      { geo: label, mat: 'label' },
-      { geo: tab, mat: 'metal' },
     ],
   }
 }

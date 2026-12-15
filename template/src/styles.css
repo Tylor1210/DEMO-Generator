@@ -290,7 +290,8 @@ html.has-3d .detail-static { display: none; }
 .hero-slot { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
 .model-note { width: min(340px, 90%); font-size: 12px; line-height: 1.35; text-align: center; color: var(--muted); }
 /* With 3D on, the product floats over the slot; keep the note low so the product never covers it */
-html.has-3d .hero-slot { justify-content: flex-end; padding-bottom: 4vh; }
+.hero-frame { display: grid; place-items: center; width: 100%; height: min(62svh, 650px); }
+.hero-slot { min-width: 0; padding-bottom: 3svh; }
 
 /* ---------- Bundle lines in the cart ---------- */
 .bundle-line .dots { display: inline-flex; gap: 2px; }
@@ -347,6 +348,7 @@ html.has-3d .hero-slot { justify-content: flex-end; padding-bottom: 4vh; }
   .hero .claims { display: none; }
   .hero-slot { min-height: 40svh; }
   .model-note { font-size: 11px; }
+  .hero-frame { height: 40svh; }
   .hero-slot .sp { --h: 36svh; }
   .beat { grid-template-columns: 1fr; align-content: start; padding-top: calc(76px + var(--demobar-h)); gap: 0; }
   .beat.flip .beat-card { order: 0; }

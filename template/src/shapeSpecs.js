@@ -7,7 +7,7 @@ export const SHAPE_SPECS = {
   dropper: { height: 1.2, bandR: 0.273, bandH: 0.56, labelY: [-0.5, 0.06], bodyY: [-0.6, 0.08] },
   jar: { height: 0.8, bandR: 0.463, bandH: 0.36, labelY: [-0.32, 0.09], bodyY: [-0.4, 0.14] },
   tube: { height: 1.4, bandR: 0.27, bandH: 1.008, labelY: null, bodyY: [-0.7, 0.62] }, // flattened end doesn't unroll like a cylinder
-  can: { height: 1.22, bandR: 0.332, bandH: 1.03, labelY: [-0.54, 0.49], bodyY: [-0.61, 0.61] },
+  can: { height: 1.22, bandR: 0.332, bandH: 1.15, labelY: [-0.575, 0.575], bodyY: [-0.61, 0.61] },
   tub: { height: 0.95, bandR: 0.443, bandH: 0.5, labelY: [-0.36, 0.14], bodyY: [-0.47, 0.2] },
   photo: { height: 1.2, bandR: 0.3, bandH: 0.6, labelY: null, bodyY: [-0.6, 0.6] },
 }
