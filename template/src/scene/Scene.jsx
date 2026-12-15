@@ -1,4 +1,4 @@
-import { storyYaw } from '../packaging'
+import { canTurn, storyYaw } from '../packaging'
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Environment, Lightformer } from '@react-three/drei'
@@ -76,11 +76,19 @@ export default function Scene() {
         }
       }
 
-      // BEATS: selected product forward, rotate only verified wraps, switching sides
+      // BEATS: selected product forward, spin cans and full wraps, switching sides
       const side = Math.cos(S.spin * Math.PI)
       const b = isF
-        ? { x: mobile ? 0 : side * vw * 0.2, y: mobile ? -vh * 0.2 : -0.05, z: 1.1, rx: 0.04, ry: storyYaw(S.spin, !!prod.label) + Math.sin(t * 0.6) * 0.04, rz: side * 0.1, s: (mobile ? 0.8 : 1.15) * norm }
+        ? { x: mobile ? 0 : side * vw * 0.2, y: mobile ? -vh * 0.2 : -0.05, z: 1.1, rx: 0.04, ry: (prod.shape === 'can' ? 0 : storyYaw(S.spin, !!prod.label)) + Math.sin(t * 0.6) * 0.04, rz: side * 0.1, s: (mobile ? 0.8 : 1.15) * norm }
         : hidden({ ...h, x: h.x * 1.8 })
+
+      // On phones, follow the gap above the incoming card during the turn.
+      if (isF && mobile && prod.shape === 'can') {
+        const phase = S.spin % 1
+        const lift = Math.min(phase / 0.62, (1 - phase) / 0.38)
+        b.y = vh * (-0.18 + 0.34 * lift)
+        b.s = 0.61 * norm
+      }
 
       // OFFER: big and centered in front of the giant headline
       const o = isF
@@ -103,6 +111,9 @@ export default function Scene() {
       const fFocus = isF ? S.focus : Math.min(1, S.focus * 2.2)
       const target = mix(mix(mix(h, b, fFocus), o, S.offer), sh, S.shop)
 
+      // Apply whole turns outside the pose interpolation. Blending a 6π yaw
+      // back to zero would rewind all three turns on the way into the shop.
+      if (prod.shape === 'can') target.ry += canTurn(S.spin, mobile)
       // Face the lens even when the product moves to one side of the frame.
       target.ry -= Math.atan2(target.x, state.camera.position.z - target.z)
       const lam = first.current ? 1e6 : 9

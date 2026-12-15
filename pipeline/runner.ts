@@ -1,4 +1,5 @@
 // Stage runner: loads a contract, gives the stage only its declared inputs, runs it, records the manifest.
+import { promptInput, redactEmails } from './lib/promptPrivacy.ts'
 import { parseContract, globToRegExp, isGlob, type Contract } from './contract.ts'
 import type { Env, Manifest, ModelAdapter, ModelResult, Progress, Store, Tier, Workspace } from './types.ts'
 import { CapReached, StageBlocked } from './types.ts'
@@ -144,15 +145,15 @@ function makeCtx(deps: Deps, runId: string, contract: Contract, usage: Usage): S
         const t = await store.read(stagePath(runId, i.path))
         if (t == null) throw new Error(`Input ${i.path} is missing. Run the earlier stage first.`)
         const s = dec.decode(t)
-        work.push(`--- ${i.path} ---\n${i.path.endsWith('.json') ? JSON.stringify(JSON.parse(s)) : s.trim()}`)
+        work.push(`--- ${i.path} ---\n${promptInput(i.path, s)}`)
       }
-      const system = [
+      const system = redactEmails([
         block('L0: workspace/CLAUDE.md', l0),
         block('L1: workspace/CONTEXT.md', l1),
         block(`L2: stages/${contract.stage}/CONTEXT.md`, l2),
         block('REFERENCE (internalize as constraints)', refs.join('\n\n')),
-      ].join('\n')
-      const user = block('WORKING INPUT (process this)', work.join('\n\n')) + (extraUser ? `\n${extraUser}` : '')
+      ].join('\n'))
+      const user = redactEmails(block('WORKING INPUT (process this)', work.join('\n\n')) + (extraUser ? `\n${extraUser}` : ''))
       const tokens = estTokens(system + user)
       usage.ctxTokens = tokens
       // Exactly what the model sees, kept next to the outputs for inspection (not an output itself).
@@ -161,6 +162,9 @@ function makeCtx(deps: Deps, runId: string, contract: Contract, usage: Usage): S
       return { system, user, tokens }
     },
     async callModel(tier, system, user, jsonSchema) {
+      // Verification and structured-output retries may bypass assemblePrompt.
+      system = redactEmails(system)
+      user = redactEmails(user)
       if (env.MODEL_PROVIDER === 'manual') return manualCall(store, runId, contract.stage, tier, system, user, jsonSchema, log)
       const adapter = deps.model()
       const model = adapter.modelFor(tier)

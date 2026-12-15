@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest'
-import { canBounds, storyYaw } from '../template/src/packaging.js'
+import { canBounds, canTurn, storyYaw } from '../template/src/packaging.js'
 import { can } from '../template/src/scene/can.js'
 import { matchedPhoto } from '../workspace/stages/05_verify/scripts/verify.ts'
 
-it('keeps single views facing forward throughout all four story beats', () => {
+it('keeps non-can single views facing forward throughout all four story beats', () => {
   for (let i = 0; i <= 300; i++) expect(Math.abs(storyYaw(i/100, false))).toBeLessThan(0.18)
   expect(storyYaw(1, true)).toBeCloseTo(2*Math.PI)
 })
@@ -33,4 +33,19 @@ it('restores only an unambiguous matching product photo', () => {
   expect(matchedPhoto('Orange Mango', [photo,{...photo,product:'Grape'}])).toBeNull()
   expect(matchedPhoto('Orange Mango', [{...photo,role:'logo'}])).toBeNull()
   expect(matchedPhoto('Orange Mango', [{...photo,path:'https://example.com/a.png'}])).toBeNull()
+})
+
+it('spins cans once between beats and holds the label at each stop', () => {
+  for (let beat = 0; beat < 3; beat++) {
+    expect(canTurn(beat + 0.15)).toBeCloseTo(beat * 2 * Math.PI)
+    expect(canTurn(beat + 0.5)).toBeCloseTo((beat + 0.5) * 2 * Math.PI)
+    expect(canTurn(beat + 0.85)).toBeCloseTo((beat + 1) * 2 * Math.PI)
+  }
+  for (let i = 1; i <= 300; i++) expect(canTurn(i / 100)).toBeGreaterThanOrEqual(canTurn((i - 1) / 100))
+})
+
+it('finishes a phone turn before the incoming story card passes the can', () => {
+  expect(canTurn(0.35, true)).toBeCloseTo(Math.PI)
+  expect(canTurn(0.62, true)).toBeCloseTo(2 * Math.PI)
+  expect(canTurn(1, true)).toBeCloseTo(2 * Math.PI)
 })
