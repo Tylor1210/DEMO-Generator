@@ -107,6 +107,7 @@ textarea { resize: vertical; }
 .trouble { display: grid; gap: 14px; }
 .row { display: flex; flex-wrap: wrap; gap: 10px; }
 .examples { margin-top: 20px; display: grid; gap: 12px; justify-items: start; }
+.example-actions { display: flex; flex-wrap: wrap; align-items: center; }
 .tiles { list-style: none; display: grid; gap: 12px; width: 100%; grid-template-columns: 1fr; }
 .tile { display: grid; grid-template-columns: 96px 1fr; gap: 14px; align-items: center; padding: 10px; min-height: 116px;
   background: var(--card); border: 1px solid var(--line); border-radius: 14px; text-decoration: none; }

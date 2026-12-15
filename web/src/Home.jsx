@@ -23,6 +23,9 @@ export default function Home({ go }) {
   const [error, setError] = useState('')
   const moreRef = useRef()
   const presets = usePresets()
+  // The presets API returns published examples oldest first.
+  const featured = presets.findLast(p => p.domain === 'drinkculturepop.com') ?? presets[0]
+  const otherExamples = presets.filter(p => p.slug !== featured?.slug)
   const [showExamples, setShowExamples] = useState(false)
 
   useEffect(() => { if (q.get('more') === '1') moreRef.current?.scrollIntoView({ block: 'center' }) }, [])
@@ -69,14 +72,19 @@ export default function Home({ go }) {
           <p className="eyebrow">Shoppable 3D product demos</p>
           <h1>Your turn. Paste your website.</h1>
           <p className="lede">We read your site, write the copy from your own words, and build a scroll demo your customers can shop. It takes about a minute.</p>
-          {presets.length > 0 && (
+          {featured && (
             <div className="examples">
-              <button type="button" className="ghost" aria-expanded={showExamples} onClick={() => setShowExamples(!showExamples)}>
-                {showExamples ? 'Hide examples' : 'See an example first'}
-              </button>
+              <div className="example-actions">
+                <a className="ghost" href={`/d/${featured.slug}`}>See an example first</a>
+                {otherExamples.length > 0 && (
+                  <button type="button" className="text" aria-expanded={showExamples} onClick={() => setShowExamples(!showExamples)}>
+                    {showExamples ? 'Hide examples' : 'More examples'}
+                  </button>
+                )}
+              </div>
               {showExamples && (
                 <ul className="tiles">
-                  {presets.map(p => (
+                  {otherExamples.map(p => (
                     <li key={p.slug}>
                       <a className="tile" href={`/d/${p.slug}`} style={{ '--tile': p.color }}>
                         <span className="tile-img">{p.image && <img src={p.image} alt="" loading="lazy" />}</span>
