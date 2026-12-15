@@ -376,3 +376,11 @@ html.has-3d .detail-static { display: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; }
 }
+
+@media (max-width: 1000px) {
+  :root:has(.demobar strong) { --demobar-h: 58px; }
+  .demobar:has(strong) { white-space: normal; font-size: 11px; line-height: 1.2; }
+}
+@media (max-width: 360px) {
+  :root:has(.demobar strong) { --demobar-h: 72px; }
+}

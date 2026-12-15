@@ -21,7 +21,7 @@ export function useFocusPanel(open, ref) {
 export function DemoBar() {
   return (
     <div className="demobar" role="note">
-      <p>Concept demo built by <a href="https://tycodes.dev" target="_blank" rel="noreferrer">tycodes.dev</a>. Not associated with or endorsed by {brand.brand}.</p>
+      <p>{brand.demoBack && <strong>Sample back label. Ingredients and nutrition vary by flavor. </strong>}Concept demo built by <a href="https://tycodes.dev" target="_blank" rel="noreferrer">tycodes.dev</a>. Not associated with or endorsed by {brand.brand}.</p>
     </div>
   )
 }

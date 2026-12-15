@@ -4,6 +4,8 @@ import fontPairs from './fontPairs.json'
 
 export let brand = null
 export let slug = ''
+// Optional owner-supplied samples are scoped to the exact brand domain.
+const demoBacks = import.meta.glob('./demo-backs/*.avif', { eager: true, query: '?url', import: 'default' })
 let assetBase = ''
 
 export function setBrand(cfg, demoSlug, base) {
@@ -11,6 +13,7 @@ export function setBrand(cfg, demoSlug, base) {
   assetBase = base
   brand = {
     ...cfg,
+    demoBack: demoBacks[`./demo-backs/${cfg.domain}.avif`],
     filter: cfg.filter?.options?.length >= 2 ? cfg.filter : null,
     claims: cfg.claims ?? [],
     retailers: cfg.retailers ?? [],

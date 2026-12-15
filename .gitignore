@@ -17,3 +17,6 @@ coverage/
 docs/phase2/
 worker/generated/
 site-dist/
+
+# Locally supplied demonstration artwork
+template/src/demo-backs/*.avif

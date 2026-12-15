@@ -46,3 +46,9 @@ No new model stage, paid dependency or per-product generation code. The verifier
 The phase 2 screenshots and scores above predate restored can spins. Cans now turn once between story sections, including when only a front photo is available. In that case the reverse is a color sampled from the product. No rear text is synthesized. On phones the turn finishes earlier to keep the product visible between cards. Reduced-motion visitors still see the static view.
 
 The full pipeline now omits the intake email field when assembling model prompts and masks recognizable email addresses in text before saving prompts or sending model requests. Lead storage and existing historical records are unchanged. The local studio only runs intake and collection. Run `npm test` to exercise prompt privacy without paid inference.
+
+### Optional demonstration back
+
+For the local Culture Pop study, the supplied sample lives at `template/src/demo-backs/drinkculturepop.com.avif`. This directory's AVIF files are gitignored. A build includes any matching files present on disk as public static assets, so only place artwork intended for display there. A clean checkout without the sample falls back to the original solid reverse. Rebuild after adding or removing a file.
+
+The sample is selected by exact config domain and used on cans without full label artwork. Its print is illustrative across flavors. The demo banner identifies it as a sample. No nutrition values are added to the generated brand config or product claims.

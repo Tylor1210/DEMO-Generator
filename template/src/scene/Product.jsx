@@ -1,7 +1,8 @@
 import { forwardRef, useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { asset } from '../brand'
+import { addDemoBack } from './demoBack'
+import { asset, brand } from '../brand'
 import { getShape } from './shapes'
 import { makeLabel, shade } from './makeLabel'
 import { photoLabel } from './photoLabel'
@@ -64,7 +65,12 @@ const Product = forwardRef(function Product({ product, ...props }, ref) {
   const [raisedTab, setRaisedTab] = useState(false)
   const [stretch, setStretch] = useState(1) // the real product is this much taller (relative to width) than our shape; we slim the shape to match
   useEffect(() => {
-    if (product.label || !source || !photoLabelsOn) return
+    if (product.label) return
+    const sample = product.shape === 'can' && brand.demoBack
+    if (!source || !photoLabelsOn) {
+      if (sample) addDemoBack(mats.label.map, sample)
+      return
+    }
     let live = true
     const url = asset(source)
     const wrap = shape.labelY && product.shape !== 'photo' ? photoLabel(url, product.shape) : Promise.resolve(null)
@@ -74,6 +80,7 @@ const Product = forwardRef(function Product({ product, ...props }, ref) {
           if (!live) { res.tex.dispose(); return }
           const old = mats.label.map
           mats.label.map = res.tex
+          if (sample) addDemoBack(res.tex, sample)
           // Studio photographs already contain highlights and shading.
           mats.label.emissiveMap = res.tex
           mats.label.emissive.setScalar(0.58)
