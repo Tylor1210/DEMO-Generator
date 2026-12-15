@@ -1,0 +1,28 @@
+const {chromium}=require('playwright');
+(async()=>{
+const b=await chromium.launch({channel:'chrome'})
+try{
+const p=await b.newPage({viewport:{width:1440,height:900}})
+p.setDefaultTimeout(8000)
+await p.goto('http://localhost:5182/d/example-culture-pop?variant=3d')
+await p.waitForSelector('.has-3d')
+await p.waitForTimeout(2400)
+await p.screenshot({path:'docs/audit/settled.jpg',quality:90})
+console.log(await p.evaluate(()=>[document.fonts.status,...Array.from(document.fonts).filter(f=>f.status!=='unloaded').map(f=>[f.family,f.status])]))
+await p.keyboard.press('Tab')
+console.log('first tab',await p.evaluate(()=>document.activeElement.outerHTML.slice(0,125)))
+await p.locator('.hero a[href="#shop"]').click()
+await p.waitForTimeout(1800)
+await p.locator('.card-hit').first().click()
+await p.waitForTimeout(650)
+await p.screenshot({path:'docs/audit/detail.jpg',quality:85})
+await p.locator('.detail.open').getByText('Add to cart').click()
+await p.keyboard.press('Escape')
+console.log('cart',await p.locator('.cart-btn').getAttribute('aria-label'))
+await p.locator('.cart-btn').click()
+await p.waitForTimeout(550)
+await p.screenshot({path:'docs/audit/cart.jpg',quality:85})
+await p.keyboard.press('Escape')
+console.log('after escape',await p.evaluate(()=>document.documentElement.className))
+}finally{await b.close()}
+})()

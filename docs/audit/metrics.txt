@@ -1,0 +1,12 @@
+159.0.8154.59
+culture-pop-1440-3d {"first":3319,"textures":13,"n":0,"last":[1349.8999999999996,39,14078],"bytes":390812,"chunk":25.399999976158142,"fcp":2860,"gpu":"ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)","overflow":1436}
+reload {"first":476,"textures":13,"n":123,"median":16.699999999999818,"p95":16.700000000000273,"last":[16.700000000000273,18,13826],"bytes":4193,"chunk":0,"fcp":44,"gpu":"ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)","overflow":1436}
+bubble-1440-3d {"first":694,"textures":13,"n":132,"median":16.699999999999818,"p95":16.700000000000273,"last":[16.59999999999991,19,15390],"bytes":390122,"chunk":20.800000071525574,"fcp":56,"gpu":"ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)","overflow":1436}
+reload {"first":483,"textures":13,"n":122,"median":16.699999999999818,"p95":16.700000000000273,"last":[16.699999999999818,19,15390],"bytes":3812,"chunk":0,"fcp":36,"gpu":"ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)","overflow":1436}
+culture-pop-768-3d {"first":524,"textures":13,"n":156,"median":16.699999999999818,"p95":16.700000000000273,"last":[16.59999999999991,18,13826],"bytes":390503,"chunk":28.90000009536743,"fcp":44,"gpu":"ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)","overflow":0}
+culture-pop-390-3d {"first":821,"textures":13,"n":142,"median":16.699999999999818,"p95":16.700000000000273,"last":[16.699999999999818,18,13826],"bytes":390503,"chunk":23.699999928474426,"fcp":128,"gpu":"ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)","overflow":0}
+bubble-390-3d {"first":922,"textures":13,"n":135,"median":16.699999999999818,"p95":16.700000000000273,"last":[16.700000000000273,19,15390],"bytes":390122,"chunk":22.700000047683716,"fcp":280,"gpu":"ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)","overflow":0}
+culture-pop-390-reduce {"textures":0,"n":0,"bytes":133564,"fcp":92,"overflow":0}
+bubble-1440-static {"textures":0,"n":0,"bytes":133183,"fcp":56,"overflow":1436}
+missing-390-3d {"textures":0,"n":0,"bytes":131593,"fcp":72,"overflow":0}
+home-1440-3d {"textures":0,"n":0,"bytes":1396219,"fcp":556,"overflow":0}
