@@ -1,3 +1,4 @@
+import { productShots, shotKey, type Shot, type Gallery } from '../../../../pipeline/lib/gallery.ts'
 import type { StageCtx } from '../../../../pipeline/runner.ts'
 import { StageBlocked } from '../../../../pipeline/types.ts'
 import { checkRobots, registrableDomain, safeFetch } from '../../../../pipeline/lib/net.ts'
@@ -17,17 +18,17 @@ const PAGE_HINTS: [RegExp, number][] = [
   [/\/(pages\/)?(faq|faqs|help)/, 7],
   [/\/(pages\/)?(store-locator|stockists|where-to-buy|find-us|find-a-store|locations|retailers)/, 8],
   [/\/collections\/(all|shop|[\w-]+)$/, 6],
-  [/\/(shop|products?)$/, 6],
+  [/\/(shop|products?)$/, 12],
   [/\/products\/[\w-]+$/, 5],
   [/\/pages\/[\w-]+$/, 2],
 ]
 const SKIP_LINK = /\/(account|cart|checkout|login|search|policies|blogs?|news|careers|wholesale|cdn|tools|contact|accessibility|privacy|terms|faire|ambassador|affiliate|data-sharing|opt-out|refund|shipping-policy)|\.(pdf|jpg|png|zip)$|#/
 
-interface Input { url: string; domain: string; images: { path: string; kind: string; product?: string | null }[]; pasted: string | null; robotsBlocked: boolean }
+interface Input { productPages?: string[]; url: string; domain: string; images: { path: string; kind: string; product?: string | null }[]; pasted: string | null; robotsBlocked: boolean }
 
 interface CondensedProduct {
   name: string; handle: string | null; url: string | null; type: string; price: string | null; compareAt: string | null
-  options: string[]; tags: string[]; image: string | null; imagePath?: string; description: string; named?: boolean
+  options: string[]; tags: string[]; image: string | null; imagePath?: string; description: string; named?: boolean; shots?: Shot[]
 }
 
 const blockedMessage = (host: string, why: string) =>
@@ -64,7 +65,7 @@ export async function run(ctx: StageCtx) {
   // Shopify's public catalog is the cleanest product source when present.
   let products: CondensedProduct[] = []
   let source = 'none'
-  const origin = new URL(input.url).origin
+  const origin = new URL(pages[0]?.url ?? input.url).origin
   if (!blockedWhy && (await checkRobots(`${origin}/products.json`))) {
     try {
       const r = await safeFetch(`${origin}/products.json?limit=60`, { accept: 'application/json' })
@@ -106,41 +107,74 @@ export async function run(ctx: StageCtx) {
       let score = 0
       for (const [re, s] of PAGE_HINTS) if (re.test(path)) score = Math.max(score, s)
       if (/about|story|ingredient|faq|find|store|where/i.test(l.text)) score += 2
+      if (/\/products?\/[^/]+\//.test(path)) score = Math.max(score, 5)
+      if (!products.length && /\b(soups?|canned foods?|shop all|all products)\b/i.test(l.text)) score = Math.max(score, 10)
       if (score > 0) scored.set(key, Math.max(scored.get(key) ?? 0, score))
     }
-    // Product pages: at most 2, and none when the Shopify catalog already gave us descriptions.
-    let productPages = products.some(p => p.description) ? 2 : 0
-    const ranked = [...scored.entries()].sort((a, b) => b[1] - a[1]).map(([u]) => u)
+    // Revisit the first three catalog products even with descriptions.
+    // Local refreshes may prioritize known product URLs from a saved demo.
+    const ranked = [...scored.entries()].sort((a,b) => b[1]-a[1]).map(([u]) => u)
     const picked: string[] = []
+    if (products.length) ctx.log(`  Shopify catalog: ${products.length} products`)
+    for (const raw of [...(input.productPages ?? []), ...coreProducts(products).map(p=>p.url), ...ranked]) {
+      if (!raw || picked.length >= 3) continue
+      const u = new URL(raw, origin)
+      if (u.origin !== origin || !/\/products?\//.test(u.pathname) || seen.has(normPath(u.href))) continue
+      picked.push(u.href)
+      seen.add(normPath(u.href))
+    }
     for (const u of ranked) {
       if (picked.length >= MAX_PAGES - 1) break
-      if (/\/products\//.test(u)) { if (productPages >= 2) continue; productPages++ }
-      picked.push(u)
+      if (!/\/products?\//.test(new URL(u).pathname) && !seen.has(normPath(u))) picked.push(u)
     }
-    for (const u of picked) {
+    // Follow a store index to its detail pages, sharing the same HTML budget.
+    let remaining = MAX_PAGES - 1
+    while (picked.length && remaining-- > 0) {
+      const u = picked.shift()!
+      seen.add(normPath(u))
       if (!(await checkRobots(u))) { ctx.log(`  robots.txt disallows ${u}`); continue }
       try {
         const r = await safeFetch(u, { truncate: true })
         if (r.status !== 200 || !/html/.test(r.contentType)) continue
         pages.push(await extract(dec.decode(r.body), r.url))
         ctx.log(`  read ${r.url}`)
+        if (!products.length && !ldNodes(pages.at(-1)!.jsonLd, ['Product']).length) {
+          const links = pages.at(-1)!.links.map(l => l.href).filter(h => {
+            const link = new URL(h)
+            return link.origin === origin && !SKIP_LINK.test(link.pathname + link.hash) &&
+              /^\/(products?|shop)\/[^/]+/.test(link.pathname) && !seen.has(normPath(h))
+          })
+          for (const href of links.slice(0, remaining).reverse()) {
+            if (seen.has(normPath(href))) continue
+            seen.add(normPath(href))
+            picked.unshift(href)
+          }
+        }
       } catch (e: any) { ctx.log(`  skipped ${u}: ${e.message}`) }
     }
   }
 
   // JSON-LD products when there is no Shopify feed.
-  if (!products.length) {
+  if (!products.length || input.productPages?.length) {
     for (const pg of pages) {
       for (const n of ldNodes(pg.jsonLd, ['Product'])) {
+        if (typeof n.name !== 'string' || !n.name.trim()) continue
+        const shots = productShots(n.name, [], pg)
+        const existing = products.find(p => p.name === n.name)
+        if (existing) {
+          if (!existing.image && shots.length) existing.shots = shots
+          continue
+        }
         const offer = [].concat(n.offers ?? [])[0] as any
         products.push({
-          name: String(n.name ?? ''), handle: null, url: n.url ?? pg.url, type: String(n.category ?? ''),
+          name: String(n.name ?? ''), handle: null, url: typeof n.url === 'string' ? n.url : pg.url, shots, type: String(n.category ?? ''),
           price: offer?.price != null ? String(offer.price) : null, compareAt: null, options: [], tags: [],
-          image: [].concat(n.image ?? [])[0] ?? null, description: String(n.description ?? '').slice(0, 300),
+          image: shots.find(s=>s.view === 'front' || s.view === 'alternate')?.src ?? null, description: String(n.description ?? '').slice(0, 300),
         })
       }
     }
-    if (products.length) source = 'jsonld'
+    if (products.length && source === 'none') source = 'jsonld'
+    for (const p of products) if (input.productPages?.includes(p.url ?? '')) p.named = true
   }
 
   const home = pages[0]
@@ -185,14 +219,40 @@ export async function run(ctx: StageCtx) {
     if (logoCand) await saveImage(logoCand, 'logo', 'logo', 'logo')
   }
   const core = coreProducts(products)
+  const galleries: Gallery[] = []
+  const queue: {gallery: Gallery; shot: ReturnType<typeof productShots>[number]}[] = []
   for (const p of core) {
-    if (imgs.length >= MAX_IMAGES - 1) break
-    if (p.image) {
-      const path = await saveImage(p.image, `p-${slugify(p.handle ?? p.name, 30)}`, 'product', p.name, p.name)
-      if (path) p.imagePath = path
+    if (imgs.length >= MAX_IMAGES || galleries.length >= (queue.length ? 5 : 6)) break
+    const page = pages.find(pg=>p.url && normPath(pg.url) === normPath(p.url))
+    const shots = productShots(p.name, p.shots ?? [], page)
+    const front = shots.find(s => s.view === 'front' || s.view === 'alternate')
+    const primary = front?.src ?? (p.shots?.length ? null : p.image)
+    if (!primary) continue
+    const path = await saveImage(primary, `p-${slugify(p.handle ?? p.name, 30)}`, 'product', p.name, p.name)
+    if (!path) continue
+    p.imagePath = path
+    const gallery: Gallery = {name:p.name, url:p.url ?? '', front:path, views:[]}
+    galleries.push(gallery)
+    for (const shot of shots.filter(s=>shotKey(s.src)!==shotKey(primary)).slice(0,3)) {
+      queue.push({gallery,shot})
     }
   }
+  // Keep alternate paths out of AI inputs. Explicit angles outrank unknown gallery images.
+  const rank = {back:0,side:1,front:2,alternate:3}
+  let attempts = 0
+  for (const {gallery,shot} of queue.sort((a,b)=>rank[a.shot.view]-rank[b.shot.view])) {
+    if (imgs.length >= MAX_IMAGES || attempts >= 4) break
+    if (gallery.views.length && shot.view === 'alternate') continue
+    if (shot.view === 'front' || gallery.views.some(v => v.view === shot.view)) continue
+    const path = await saveImage(shot.src, `view-${++attempts}-${shot.view}`, 'view', shot.alt)
+    if (path) {
+      gallery.views.push({view:shot.view,path})
+      ctx.log(`  ${gallery.name}: saved ${shot.view} view`)
+    }
+  }
+  await ctx.output(`${OUT}/gallery.json`, JSON.stringify(galleries,null,2), 'application/json')
   if (home?.meta['og:image']) await saveImage(home.meta['og:image'], 'og', 'og', 'share image')
+  ctx.log(`  Saved ${galleries.length} product fronts and ${imgs.filter(i=>i.role==='view').length} additional views`)
 
   // ---------- site.md ----------
   const siteMd = buildSiteMd(pages, products, input, currency)
@@ -212,7 +272,7 @@ export async function run(ctx: StageCtx) {
     neutrals: colors.neutrals.map(c => c.hex),
     fonts,
     logo: imgs.find(i => i.role === 'logo')?.path ?? null,
-    images: imgs.map(({ sourceUrl, ...i }) => i),
+    images: imgs.filter(i=>i.role !== 'view').map(({ sourceUrl, ...i }) => i),
     uploads: input.images,
 
     platform: source === 'shopify' ? 'shopify' : 'unknown',
@@ -253,6 +313,7 @@ function condenseShopify(list: any[], origin: string): CondensedProduct[] {
         options: [...new Set<string>(opts)].slice(0, 6),
         tags: (p.tags ?? []).slice(0, 8),
         image: p.images?.[0]?.src ?? null,
+        shots: (p.images ?? []).filter((i: any) => i?.src).map((i: any) => ({src:String(i.src),alt:String(i.alt ?? '')})),
         description: stripTags(p.body_html ?? '').replace(/\n+/g, ' ').slice(0, 320),
       }
     })

@@ -12,6 +12,7 @@ Put the verified config and its images where the template can load them. No mode
 | Layer | Path | Why |
 |---|---|---|
 | L4 | `05_verify/output/brand.config.final.json` | The config to publish |
+| L4 | `02_collect/output/gallery.json` | Matched product views |
 | L4 | `02_collect/output/images/` | Re-hosted site images |
 | L4 | `01_intake/output/uploads/` | Owner uploads |
 

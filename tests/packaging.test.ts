@@ -49,3 +49,25 @@ it('finishes a phone turn before the incoming story card passes the can', () => 
   expect(canTurn(0.62, true)).toBeCloseTo(2 * Math.PI)
   expect(canTurn(1, true)).toBeCloseTo(2 * Math.PI)
 })
+
+it('builds solid skincare packs with distinct side profiles and preserves uploaded wraps', async () => {
+  const { packProfile } = await import('../template/src/packaging.js')
+  const { productShape } = await import('../template/src/scene/shapes.js')
+  for (const [shape,name,profile] of [
+    ['jar','Collagen Jelly Cream','jelly'],
+    ['bottle','Purifying Gel Cleanser','pump'],
+    ['tube','UV Serum','squeeze'],
+  ]) {
+    const product = { shape, name }
+    expect(packProfile(product,'Korean skincare')).toBe(profile)
+    expect(packProfile({...product,label:'art.png'},'Korean skincare')).toBeNull()
+    const mesh = productShape({...product,profile})
+    const wall = mesh.parts[0].geo
+    wall.computeBoundingBox()
+    const {min,max} = wall.boundingBox!
+    expect(max.z-min.z).toBeGreaterThan(.2)
+    if (profile === 'squeeze') expect(max.z-min.z).toBeLessThan(max.x-min.x)
+    expect(mesh.parts.length).toBeGreaterThan(3)
+    for (const part of mesh.parts) expect(Array.from(part.geo.attributes.position.array).every(Number.isFinite)).toBe(true)
+  }
+})

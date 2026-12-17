@@ -35,7 +35,7 @@ const median = a => { const s = [...a].sort((x, y) => x - y); return s[Math.floo
 // Finds the background color and the product's position and size in the photo.
 async function analyze(url, shape, name) {
   const img = await loadImage(url)
-  const scale = Math.min(1, (name === 'can' ? 1000 : 700) / Math.max(img.width, img.height))
+  const scale = Math.min(1, (['can','foodcan'].includes(name) ? 1000 : 700) / Math.max(img.width, img.height))
   const w = Math.round(img.width * scale), h = Math.round(img.height * scale)
   const src = document.createElement('canvas')
   src.width = w; src.height = h
@@ -91,7 +91,7 @@ async function analyze(url, shape, name) {
   // breaks the center run (it looks like background), but not the outer edges.
   const best = [measure(centerRun), measure(outer)].filter(Boolean).sort((p, q) => q.bodyLen - p.bodyLen || p.fit - q.fit)[0]
   if (!best) return null
-  if (name === 'can') {
+  if (['can','foodcan'].includes(name)) {
     const rows = new Map(outer.map(row => [row.y, row]))
     const bounds = canBounds(best, rows)
     Object.assign(best, bounds)
@@ -121,7 +121,7 @@ export async function photoLabelCanvas(url, shape, name) {
   // The 3D shape can stretch 0.6x to 1.8x in height to match the real product; beyond that the wrap would look wrong.
   if (!a || !shape.labelY || a.stretch < 0.6 || a.stretch > 1.8) return null
   const { src, d, w, cx, r, top, bottom, stretch } = a
-  if (name === 'can' && (stretch < 0.72 || stretch > 1.55 || r < 40)) return null
+  if (['can','foodcan'].includes(name) && (stretch < 0.72 || stretch > 1.55 || r < 40)) return null
 
   // Label band rows in the photo: the shape's label position, measured within its body.
   const [ly0, ly1] = shape.labelY
@@ -154,7 +154,7 @@ export async function photoLabelCanvas(url, shape, name) {
   // Normalize tapered rows before projecting them onto the curved shoulder.
   // Otherwise a full-width crop paints strips of the backdrop onto the can.
   let projection = src
-  if (name === 'can') {
+  if (['can','foodcan'].includes(name)) {
     projection = document.createElement('canvas')
     projection.width = w
     projection.height = src.height
@@ -169,7 +169,7 @@ export async function photoLabelCanvas(url, shape, name) {
       }
     }
   }
-  const maxT = ((name === 'can' ? 78 : 70) * Math.PI) / 180 // stop short of the very edge, where the photo has background and glare
+  const maxT = ((['can','foodcan'].includes(name) ? 78 : 70) * Math.PI) / 180 // stop short of the very edge, where the photo has background and glare
   const cols = Math.round((maxT / (2 * Math.PI)) * W)
   for (let i = -cols; i <= cols; i++) {
     const t = (i / W) * 2 * Math.PI
@@ -255,4 +255,74 @@ export async function photoCutoutSized(url, shape, name) {
   const x0 = Math.max(0, Math.floor(a.cx - a.r - 3)), x1 = Math.min(a.w, Math.ceil(a.cx + a.r + 3))
   const y0 = Math.max(0, a.first - 2), y1 = Math.min(a.h, a.bottom + 4)
   return { src, aspect: (x1 - x0) / (y1 - y0) }
+}
+
+// A centered skincare pack often sits on a white sweep with a pale smear
+// behind it. Measure the pack's stronger color, preserving the print inside.
+const cosmeticPhotos = new Map()
+export function cosmeticPhoto(url, shape) {
+  const key = url + '|' + shape
+  if (!cosmeticPhotos.has(key)) cosmeticPhotos.set(key, isolatePack(url, shape).catch(() => null))
+  return cosmeticPhotos.get(key)
+}
+
+async function isolatePack(url, shape) {
+  const img = await loadImage(url)
+  const scale = Math.min(1, 900 / Math.max(img.width, img.height))
+  const w = Math.round(img.width * scale), h = Math.round(img.height * scale)
+  const c = document.createElement('canvas')
+  c.width = w; c.height = h
+  const g = c.getContext('2d')
+  g.drawImage(img,0,0,w,h)
+  const pixels = g.getImageData(0,0,w,h), d = pixels.data
+  if (backgroundColor(d,w,h)?.every(v => v > 240) !== true) return null
+  const chroma = i => Math.max(d[i],d[i+1],d[i+2]) - Math.min(d[i],d[i+1],d[i+2])
+  const samples = []
+  for(let y=Math.floor(h*.2); y<h*.8; y+=3) samples.push(chroma(4*(y*w+Math.floor(w/2))))
+  const strength = median(samples)
+  if(strength < (shape === 'tube' ? 15 : 28)) return null
+  const rows = []
+  for(let y=0; y<h; y++) {
+    let left=w, right=-1
+    const threshold = Math.max(16,strength * (shape === 'bottle' ? .61 : .34))
+    for(let x=0; x<w; x++) {
+      const i = 4*(y*w+x)
+      const pink = shape === 'tube' && d[i] - d[i+1] > 10 && d[i+2] > d[i+1]
+      if(!pink && (chroma(i) < threshold || (shape === 'tube' && d[i+1] >= d[i+2]))) continue
+      left=Math.min(left,x); right=x
+    }
+    if(right-left > w*.025) rows.push({y,left,right})
+  }
+  if(rows.length<h*.6) return null
+  if (shape === 'bottle') {
+    const body=rows.slice(Math.floor(rows.length*.45))
+    const l=median(body.map(r=>r.left)), r=median(body.map(r=>r.right))
+    for(const row of rows.slice(Math.floor(rows.length*.28))) {
+      row.left=Math.max(row.left,l-1)
+      row.right=Math.min(row.right,r+1)
+    }
+  }
+  const left=Math.min(...rows.map(r=>r.left)), right=Math.max(...rows.map(r=>r.right))
+  const top=rows[0].y, height=rows.at(-1).y-top+1, width=right-left+1
+  if(Math.abs(left+right-w)>w*.19 || width/height>(shape==='jar'?1.65:.62)) return null
+  // Bridge neutral bands such as the white collar between a tube and cap.
+  const bounds = new Map(rows.map(r=>[r.y,r]))
+  for (let i=1; i<rows.length; i++) {
+    const a=rows[i-1], b=rows[i], gap=b.y-a.y
+    if (gap>h*.16) return null
+    for (let n=1; n<gap; n++) {
+      bounds.set(a.y+n, {left:Math.round(a.left+(b.left-a.left)*n/gap),
+        right:Math.round(a.right+(b.right-a.right)*n/gap)})
+    }
+  }
+  for(let y=top;y<top+height;y++) {
+    const row=bounds.get(y)
+    if(!row) return null
+    for(let x=left;x<=right;x++) if(x<row.left || x>row.right) d[4*(y*w+x)+3]=0
+  }
+  g.putImageData(pixels,0,0)
+  const crop=g.getImageData(left,top,width,height)
+  c.width=width; c.height=height
+  g.putImageData(crop,0,0)
+  return {src:c.toDataURL('image/webp',.95),aspect:width/height}
 }

@@ -1,7 +1,7 @@
 // Left-to-right shop. On desktop, vertical scroll moves the shelf sideways (short pin).
 // On touch/reduced motion it's a native swipe row with scroll-snap. 3D products ride on the [shop-i] anchors.
 import { useRef } from 'react'
-import { brand, bundleWord, cap, money, tagLabel } from '../brand'
+import { asset, brand, bundleWord, cap, money, tagLabel } from '../brand'
 import { actions, useStore } from '../store'
 import { anchorRef } from '../scroll'
 import { isTouch } from '../motion'
@@ -97,6 +97,9 @@ export function DetailPanel() {
       <div className={`detail-dim ${open ? 'show' : ''}`} onClick={() => actions.closeDetail()} />
       <aside ref={ref} className={`detail ${open ? 'open' : ''}`} inert={!open || undefined} aria-label={`${p.name} details`} style={{ '--c': p.color }}>
         <button className="x" onClick={() => actions.closeDetail()} aria-label="Close">×</button>
+        {[p.sideImage, p.backImage].map((src,i) => src && <a key={src} href={asset(src)} target="_blank" rel="noreferrer">
+          <img width="64" height="80" style={{objectFit:'contain'}} src={asset(src)} alt={p.name + (i ? ' back' : ' side')} />
+        </a>)}
         <div className="detail-static static-only"><StaticProduct product={p} /></div>
         <span className="step">{cardTag(p)}</span>
         <h2>{p.name}</h2>

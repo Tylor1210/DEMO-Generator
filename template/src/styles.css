@@ -384,3 +384,6 @@ html.has-3d .detail-static { display: none; }
 @media (max-width: 360px) {
   :root:has(.demobar strong) { --demobar-h: 72px; }
 }
+
+.sp-foodcan .sp-body { width: calc(var(--h) * .76); height: 100%; border-block: 5px solid #aaa; border-radius: 4%; }
+.sp-foodcan .sp-cap { display:none; }

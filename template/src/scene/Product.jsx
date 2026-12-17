@@ -3,9 +3,10 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { addDemoBack } from './demoBack'
 import { asset, brand } from '../brand'
-import { getShape } from './shapes'
+import { productShape } from './shapes'
 import { makeLabel, shade } from './makeLabel'
 import { photoLabel } from './photoLabel'
+import { packPrint } from './packPrint'
 import { photoCutoutSized } from '../photo'
 import { specFor } from '../shapeSpecs'
 
@@ -33,7 +34,7 @@ function cover(tex, aspect) {
 
 // One packaged product. Real label art (product.label) replaces the generated label.
 const Product = forwardRef(function Product({ product, ...props }, ref) {
-  const shape = getShape(product.shape)
+  const shape = productShape(product)
 
   const source = product.photo || product.image
   const mats = useMemo(() => {
@@ -49,6 +50,12 @@ const Product = forwardRef(function Product({ product, ...props }, ref) {
       }),
       body: new THREE.MeshPhysicalMaterial({ color: product.color, roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.2, side: THREE.DoubleSide }),
       cap: new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.3, clearcoat: 0.6 }),
+      ...(product.profile === 'jelly' && {
+        gel: new THREE.MeshPhysicalMaterial({
+          color: '#f83a69', roughness:.16, clearcoat:1, clearcoatRoughness:.06,
+          transparent:true, opacity:.85, sheen:.45, sheenColor:'#ffb6cf', side:THREE.DoubleSide,
+        }),
+      }),
       accent: new THREE.MeshPhysicalMaterial({ color: shade(product.deep, 0.05), roughness: 0.4, clearcoat: 0.5 }),
       metal: new THREE.MeshStandardMaterial({ color: '#d7dbe0', metalness: 0.94, roughness: 0.34, side: THREE.DoubleSide }),
       photo: photoMap
@@ -73,19 +80,23 @@ const Product = forwardRef(function Product({ product, ...props }, ref) {
     }
     let live = true
     const url = asset(source)
-    const wrap = shape.labelY && product.shape !== 'photo' ? photoLabel(url, product.shape) : Promise.resolve(null)
+    const wrap = product.profile ? packPrint(url,product)
+      : shape.labelY && product.shape !== 'photo' ? photoLabel(url, product.shape) : Promise.resolve(null)
     wrap
       .then(async res => {
         if (res) {
           if (!live) { res.tex.dispose(); return }
           const old = mats.label.map
           mats.label.map = res.tex
-          if (sample) addDemoBack(res.tex, sample)
+          if (product.backImage && ['can','foodcan'].includes(product.shape)) {
+            addDemoBack(res.tex, asset(product.backImage), product.shape, true)
+              .then(ok => { if (!ok && sample && live) addDemoBack(res.tex, sample) })
+          } else if (sample) addDemoBack(res.tex, sample)
           // Studio photographs already contain highlights and shading.
           mats.label.emissiveMap = res.tex
-          mats.label.emissive.setScalar(0.58)
-          mats.label.color.setScalar(0.36)
-          mats.label.clearcoat = 0.08
+          mats.label.emissive.setScalar(product.profile ? .36 : .58)
+          mats.label.color.setScalar(product.profile ? .60 : .36)
+          mats.label.clearcoat = product.profile ? .38 : .08
           mats.label.toneMapped = false
           mats.label.needsUpdate = true
           old?.dispose()
@@ -98,6 +109,7 @@ const Product = forwardRef(function Product({ product, ...props }, ref) {
           setStretch(res.stretch)
           return
         }
+        if (product.profile) return
         const cut = await photoCutoutSized(url, specFor(product.shape), product.shape)
         if (!live) return
         // If isolation fails, retain the whole photograph without cropping.

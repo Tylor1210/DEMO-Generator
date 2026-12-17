@@ -1,4 +1,5 @@
 // Local photographic proofs only. Never invokes a model or publishes to a Worker.
+import { galleryFor, copyViews } from '../pipeline/lib/gallery.ts'
 import { createServer } from 'node:http'
 import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
@@ -28,6 +29,7 @@ async function proof(url: string, shape: string) {
   const json = async (file: string) => JSON.parse(await readFile(resolve(stages, file), 'utf8'))
   const input = await json('01_intake/output/input.json')
   const signals = await json('02_collect/output/signals.json')
+  const galleries = await json('02_collect/output/gallery.json')
   const catalog = await json('02_collect/output/products.raw.json')
   const items = (catalog.products as Item[]).filter(p => p.imagePath && p.name).slice(0,5)
   if (!items.length) throw new StageBlocked('No matching product photos found. Try a store with public product pages.', [])
@@ -40,6 +42,7 @@ async function proof(url: string, shape: string) {
   }
   const name = signals.siteName?.trim().slice(0,56) || input.domain
   const products = await Promise.all(items.map(async (p,i) => ({
+    ...await copyViews(galleryFor(galleries, {name:p.name,image:p.imagePath}), asset),
     id: 'product-' + i, name: p.name, type: p.type, shape, image: await asset(p.imagePath!),
     color: signals.colors[i] || '#dadcdc', deep: '#292525', ink: '#161617',
     notes: [], tags: [], price: null,

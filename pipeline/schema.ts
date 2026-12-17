@@ -5,7 +5,7 @@ import { z } from 'zod'
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'hex color like #ff5a3c')
 const id = z.string().regex(/^[a-z0-9][a-z0-9-]*$/, 'lowercase slug')
 
-export const SHAPES = ['can', 'bottle', 'dropper', 'jar', 'tube', 'tub', 'photo'] as const
+export const SHAPES = ['can', 'foodcan', 'bottle', 'dropper', 'jar', 'tube', 'tub', 'photo'] as const
 export const BEAT_IDS = ['safe', 'fit', 'price', 'where'] as const
 
 export const Evidence = z.object({

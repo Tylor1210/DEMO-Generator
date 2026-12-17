@@ -25,3 +25,19 @@ export function canTurn(progress, mobile = false) {
 export function storyYaw(progress, fullWrap) {
   return fullWrap ? progress*Math.PI*2 : Math.sin(progress*Math.PI)*0.17
 }
+
+export function packagingShape({ shape, name, type = '' }) {
+  const text = name + ' ' + (type || '')
+  if (shape === 'can' && /\b(soups?|canned (beans|chili|vegetables|tomatoes)|food tin)\b/i.test(text)
+    && !/\b(drink|beverage|soda|carton|pouch|boxed)\b/i.test(text)) return 'foodcan'
+  return shape
+}
+
+export function packProfile(product, category) {
+  if (!/skin ?care|beauty|cosmetic/i.test(category) || product.label) return null
+  const text = product.name + ' ' + product.type
+  if (product.shape === 'jar' && /jelly cream/i.test(text)) return 'jelly'
+  if (product.shape === 'bottle' && /pump|gel cleanser/i.test(text)) return 'pump'
+  if (product.shape === 'tube') return 'squeeze'
+  return null
+}

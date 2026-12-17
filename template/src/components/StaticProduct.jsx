@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react'
 import { asset, brand } from '../brand'
 import { specFor } from '../shapeSpecs'
-import { photoCutout } from '../photo'
+import { cosmeticPhoto, photoCutout } from '../photo'
 
 // Real product photo with its background keyed out, when the photo allows it.
 function useCutout(product) {
@@ -13,7 +13,9 @@ function useCutout(product) {
     setSrc(null)
     if (!(product.photo || product.image)) return
     let live = true
-    photoCutout(asset(product.photo || product.image), specFor(product.shape), product.shape).then(u => { if (live) setSrc(u) })
+    const url = asset(product.photo || product.image)
+    const pack = product.profile ? cosmeticPhoto(url, product.shape) : Promise.resolve(null)
+    pack.then(cut => cut?.src || photoCutout(url, specFor(product.shape), product.shape)).then(u => { if (live) setSrc(u) })
     return () => { live = false }
   }, [product])
   return src

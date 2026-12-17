@@ -1,3 +1,4 @@
+import { galleryFor, copyViews, type Gallery } from '../../../../pipeline/lib/gallery.ts'
 import type { StageCtx } from '../../../../pipeline/runner.ts'
 import type { BrandConfig } from '../../../../pipeline/schema.ts'
 import { randomId, slugify } from '../../../../pipeline/lib/text.ts'
@@ -23,8 +24,10 @@ export async function run(ctx: StageCtx) {
     copied.set(runPath, `assets/${name}`)
     return `assets/${name}`
   }
+  const galleries = await ctx.inputJson<Gallery[]>('02_collect/output/gallery.json') ?? []
   config.logo = await asset(config.logo)
   for (const p of config.products) {
+    Object.assign(p, await copyViews(galleryFor(galleries, p), asset))
     p.label = await asset(p.label)
     p.photo = await asset(p.photo)
     p.image = await asset(p.image)

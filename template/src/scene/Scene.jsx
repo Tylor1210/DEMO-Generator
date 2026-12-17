@@ -7,7 +7,7 @@ import { S, anchors, productGroups } from '../scroll'
 import { getState, useStore } from '../store'
 import { brand } from '../brand'
 import Product from './Product'
-import { getShape, visualSize } from './shapes'
+import { productShape, visualSize } from './shapes'
 import { radialTexture } from './makeLabel'
 
 const { lerp, clamp, damp } = THREE.MathUtils
@@ -57,7 +57,8 @@ export default function Scene() {
       const g = groups.current[i]
       if (!g) return
       const isF = i === selected
-      const shp = getShape(prod.shape)
+      const shp = productShape(prod)
+      const spins = !!prod.profile || ['can','foodcan'].includes(prod.shape)
       const norm = 1.3 / visualSize(shp) // so every product reads about the same size
 
       // HERO: selected product in the foreground, the rest in an arc behind it
@@ -72,18 +73,18 @@ export default function Scene() {
           y: heroY * 1.2 + height * 0.06 + Math.sin(t * 0.9 + j * 1.7) * 0.06,
           z: -Math.cos(a) * 1.0 - 0.5,
           rx: 0.08, ry: a * 0.22 + Math.sin(t * 0.6 + j) * 0.07, rz: -a * 0.2,
-          s: Math.min(height * 0.65, spread * 0.86) / visualSize(shp),
+          s: Math.min(height * 0.65, spread * (prod.profile ? 1.52 : 0.86)) / visualSize(shp),
         }
       }
 
       // BEATS: selected product forward, spin cans and full wraps, switching sides
       const side = Math.cos(S.spin * Math.PI)
       const b = isF
-        ? { x: mobile ? 0 : side * vw * 0.2, y: mobile ? -vh * 0.2 : -0.05, z: 1.1, rx: 0.04, ry: (prod.shape === 'can' ? 0 : storyYaw(S.spin, !!prod.label)) + Math.sin(t * 0.6) * 0.04, rz: side * 0.1, s: (mobile ? 0.8 : 1.15) * norm }
+        ? { x: mobile ? 0 : side * vw * 0.2, y: mobile ? -vh * 0.2 : -0.05, z: 1.1, rx: 0.04, ry: (spins ? 0 : storyYaw(S.spin, !!prod.label)) + Math.sin(t * 0.6) * 0.04, rz: side * 0.1, s: (mobile ? 0.8 : 1.15) * norm }
         : hidden({ ...h, x: h.x * 1.8 })
 
       // On phones, follow the gap above the incoming card during the turn.
-      if (isF && mobile && prod.shape === 'can') {
+      if (isF && mobile && spins) {
         const phase = S.spin % 1
         const lift = Math.min(phase / 0.62, (1 - phase) / 0.38)
         b.y = vh * (-0.18 + 0.34 * lift)
@@ -113,8 +114,9 @@ export default function Scene() {
 
       // Apply whole turns outside the pose interpolation. Blending a 6π yaw
       // back to zero would rewind all three turns on the way into the shop.
-      if (prod.shape === 'can') target.ry += canTurn(S.spin, mobile)
+      if (spins) target.ry += canTurn(S.spin, mobile)
       // Face the lens even when the product moves to one side of the frame.
+      if (prod.profile === 'jelly') target.rx += .10
       target.ry -= Math.atan2(target.x, state.camera.position.z - target.z)
       const lam = first.current ? 1e6 : 9
       g.position.set(damp(g.position.x, target.x, lam, step), damp(g.position.y, target.y, lam, step), damp(g.position.z, target.z, lam, step))
@@ -196,7 +198,7 @@ function BoxItem({ index, slot, n, floor }) {
   const ref = useRef()
   const placed = useRef(false)
   const product = brand.products[index]
-  const shape = getShape(product.shape)
+  const shape = productShape(product)
   const ts = Math.min(0.55 / shape.height, 0.29 / shape.width)
 
   useFrame((_, dt) => {

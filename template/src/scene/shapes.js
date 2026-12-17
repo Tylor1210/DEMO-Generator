@@ -130,7 +130,20 @@ function photo() {
   }
 }
 
-const builders = { bottle, dropper, jar, tube, can, tub, photo }
+function foodcan() {
+  const rim = [[0,0.478],[0.335,0.478],[0.345,0.47],[0.36,0.47],[0.367,0.494],
+    [0.375,0.5],[0.386,0.5],[0.391,0.494],[0.391,0.476],[0.38,0.467]]
+  return {
+    height: 1, width: 0.782, band: { r: 0.38, h: 0.94 },
+    parts: [
+      { geo: band(0.38,-0.47,0.47), mat: 'label' },
+      { geo: lathe([...rim].reverse()), mat: 'metal' },
+      { geo: lathe(rim.map(([r,y]) => [r,-y])), mat: 'metal' },
+    ],
+  }
+}
+
+const builders = { foodcan, bottle, dropper, jar, tube, can, tub, photo }
 export const SHAPES = Object.keys(builders)
 
 // Visual size used to make different shapes read as similar sizes
@@ -142,4 +155,78 @@ export function getShape(name) {
     cache.set(name, { ...builders[key](), labelY: SHAPE_SPECS[key].labelY })
   }
   return cache.get(name)
+}
+
+// A continuous surface with spiral ridges and a slightly off-centre peak.
+function jelly() {
+  const gel = new THREE.CylinderGeometry(1,1,1,128,80,true)
+  const pos = gel.attributes.position
+  for (let i=0; i<pos.count; i++) {
+    const t = pos.getY(i) + .5
+    const a = Math.atan2(pos.getZ(i),pos.getX(i))
+    const phase = 3*a - 14*t + .8*Math.sin(a+6*t)
+    const ripple = Math.sin(phase) + .34*Math.cos(7*a-19*t)
+    const lift = Math.sin(Math.PI*t)
+    const r = .387 * Math.pow(1-t, .87) * (1 + lift*(.12*ripple + .034*Math.sin(9*a+15*t)))
+    pos.setXYZ(i, r*Math.cos(a)-.106*t*t, .206+.343*t+lift*(.032*ripple+.028*Math.cos(a)), r*Math.sin(a)+.054*t*t)
+  }
+  gel.computeVertexNormals()
+  return {
+    height:1.15, width:.92, band:{r:.46,h:.60},
+    parts:[
+      {geo:band(.46,-.52,.08),mat:'label'},
+      {geo:lathe([[0,-.57],[.39,-.57],[.435,-.566],[.455,-.551],[.46,-.52]]),mat:'body'},
+      {geo:lathe([[.46,.08],[.457,.1],[.42,.12],[.42,.225],[.405,.232],[.38,.225],[.38,.20],[0,.20]]),mat:'body'},
+      ...[.145,.185,.22].map(y=>({geo:roundedCap(.429,y,y+.014,.006),mat:'cap'})),
+      {geo:gel,mat:'gel'},
+    ],
+  }
+}
+
+function pump() {
+  const spout = new THREE.ExtrudeGeometry(new THREE.Shape([
+    [-.29,.61],[-.27,.653],[-.12,.69],[.065,.69],[.085,.635],[-.12,.65],[-.25,.624],[-.26,.6]
+  ].map(([x,y])=>V(x,y))), {depth:.07,bevelThickness:.008,bevelSize:.006,bevelSegments:4})
+  spout.translate(0,0,-.035)
+  return {
+    height:1.4,width:.43,band:{r:.211,h:.96},
+    parts:[
+      {geo:band(.211,-.67,.29),mat:'label'},
+      {geo:roundedCap(.211,-.7,-.67,.013),mat:'body'},
+      {geo:lathe([[.211,.29],[.209,.31],[.19,.328],[.11,.336],[0,.336]]),mat:'body'},
+      {geo:roundedCap(.117,.33,.49,.009),mat:'cap'},
+      {geo:roundedCap(.082,.49,.515,.005),mat:'body'},
+      {geo:roundedCap(.046,.515,.61,.005),mat:'cap'},
+      {geo:roundedCap(.078,.59,.694,.012),mat:'body'},
+      {geo:spout,mat:'cap'},
+    ],
+  }
+}
+
+function squeeze() {
+  const wall = new THREE.CylinderGeometry(1,1,1,96,40,true,Math.PI)
+  const p = wall.attributes.position
+  for(let i=0;i<p.count;i++) {
+    const t = p.getY(i)+.5
+    const a = (wall.attributes.uv.getX(i)-.5)*2*Math.PI
+    p.setXYZ(i, Math.sin(a)*(.13+.113*t), -.415+t*1.07, Math.cos(a)*.13*(1-.94*t**2))
+  }
+  wall.computeVertexNormals()
+  return {
+    width:.49, height:1.4, band:{r:.19,h:1.07},
+    parts:[
+      {geo:wall,mat:'label'},
+      {geo:new THREE.BoxGeometry(.489,.046,.019).translate(0,.677,0),mat:'body'},
+      {geo:roundedCap(.125,-.70,-.416,.01),mat:'cap'},
+      {geo:roundedCap(.132,-.425,-.407,.005),mat:'body'},
+    ],
+  }
+}
+
+const profiles = {jelly,pump,squeeze}
+export function productShape(product) {
+  const key = product.profile
+  if (!key) return getShape(product.shape)
+  if (!cache.has(key)) cache.set(key,profiles[key]())
+  return cache.get(key)
 }

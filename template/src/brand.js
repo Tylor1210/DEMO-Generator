@@ -1,5 +1,6 @@
 // The brand config is loaded at runtime (one build renders every demo).
 // Modules read `brand` lazily (inside functions and components), never at import time.
+import { packagingShape, packProfile } from './packaging.js'
 import fontPairs from './fontPairs.json'
 
 export let brand = null
@@ -13,6 +14,7 @@ export function setBrand(cfg, demoSlug, base) {
   assetBase = base
   brand = {
     ...cfg,
+    products: cfg.products.map(p => ({ ...p, shape: packagingShape(p), profile: packProfile(p, cfg.category) })),
     demoBack: demoBacks[`./demo-backs/${cfg.domain}.avif`],
     filter: cfg.filter?.options?.length >= 2 ? cfg.filter : null,
     claims: cfg.claims ?? [],

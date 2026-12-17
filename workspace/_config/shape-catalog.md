@@ -4,6 +4,7 @@ The template draws packaging from parameters. There are no per-demo 3D models. P
 
 | shape | Looks like | Use for |
 |---|---|---|
+| foodcan | Straight-sided metal food tin with rolled rims | canned soup, canned beans, canned vegetables, canned chili |
 | can | 12 oz aluminum drink can | soda, sparkling water, energy drinks, canned cocktails, cold brew cans |
 | bottle | tall bottle with a cap | cleansers, toners, shampoo, hot sauce, juice, kombucha bottles, oils |
 | dropper | small glass bottle with a dropper | serums, face oils, tinctures, extracts |

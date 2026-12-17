@@ -23,9 +23,10 @@ export default function Home({ go }) {
   const [error, setError] = useState('')
   const moreRef = useRef()
   const presets = usePresets()
-  // The presets API returns published examples oldest first.
-  const featured = presets.findLast(p => p.domain === 'drinkculturepop.com') ?? presets[0]
-  const otherExamples = presets.filter(p => p.slug !== featured?.slug)
+  // Keep Culture Pop available while a cached preset list catches up.
+  const featured = presets.find(p => p.slug === 'medicube-qpiw')
+    ?? presets.findLast(p => p.domain === 'drinkculturepop.com') ?? presets[0]
+  const otherExamples = presets.filter(p => p.slug !== featured?.slug && p.slug !== 'medicube-p5dw')
   const [showExamples, setShowExamples] = useState(false)
 
   useEffect(() => { if (q.get('more') === '1') moreRef.current?.scrollIntoView({ block: 'center' }) }, [])
