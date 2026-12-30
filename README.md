@@ -56,9 +56,22 @@ Requires Node 20+.
 
 ```bash
 npm install
-cp .env.example .env        # then add ANTHROPIC_API_KEY
+# Create a local .env (never commit it) and set ANTHROPIC_API_KEY
 npm run pipeline -- --url https://drinkculturepop.com
 ```
+
+Local `.env` (CLI) or `.dev.vars` (wrangler) can include:
+
+- `ANTHROPIC_API_KEY` — required for API runs
+- `MODEL_PROVIDER` — `anthropic` (default) or `manual` locally; Worker also accepts `workers-ai`
+- `MODEL_STRONG` — default `claude-opus-5-5`
+- `MODEL_MID` — default `claude-sonnet-5-5`
+- `MODEL_CHEAP` — default `claude-haiku-5-5`
+- `MODEL_EFFORT` — `low`, `medium` (default), or `high`
+- `DAILY_SPEND_CAP_USD` — default `5`
+- `REVIEW_MODE` — `auto` (default) or `manual`
+- `DEMO_TTL_DAYS` — default `30`
+- `PUBLIC_HOST` — default `tycodes.app`
 
 Useful commands:
 

@@ -5,7 +5,7 @@ staged=$(git diff --cached --name-only --diff-filter=ACM)
 fail=0
 for f in $staged; do
   case "$f" in
-    .dev.vars*|.env|.env.*) [ "$f" = ".env.example" ] || { echo "pre-commit: refusing to commit $f"; fail=1; } ;;
+    .dev.vars*|.env|.env.*|*/.dev.vars|*/.dev.vars.*|*/.env|*/.env.*) echo "pre-commit: refusing to commit $f"; fail=1 ;;
     runs/*|demos/*|ledger/*|docs/icm-paper.pdf) echo "pre-commit: refusing to commit $f (local data)"; fail=1 ;;
   esac
 done
