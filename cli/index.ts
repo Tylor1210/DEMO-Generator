@@ -47,7 +47,7 @@ const deps: Deps = {
   store, workspace, env,
   model: () => {
     if ((env.MODEL_PROVIDER ?? 'anthropic') !== 'anthropic') throw new Error(`MODEL_PROVIDER=${env.MODEL_PROVIDER} is not available locally`)
-    if (!env.ANTHROPIC_API_KEY) throw new Error('ANTHROPIC_API_KEY is not set. Add it to .env (see .env.example).')
+    if (!env.ANTHROPIC_API_KEY) throw new Error('ANTHROPIC_API_KEY is not set. Add it to .env.')
     return anthropicAdapter(env)
   },
   log: m => console.log(m),
